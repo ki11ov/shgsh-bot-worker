@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админка</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body { background: #0a0014; color: white; font-family: sans-serif; padding: 15px; background-image: radial-gradient(circle at 50% 0%, #4a0072 0%, #0a0014 70%); }
+        .card { background: rgba(40, 0, 70, 0.6); border: 1px solid #8a2be2; border-radius: 15px; padding: 20px; margin-bottom: 20px; }
+        button { width: 100%; padding: 15px; background: #8a2be2; border: none; border-radius: 10px; color: white; font-weight: bold; margin-bottom: 10px; }
+        .danger { background: #ff3333; }
+        .stats { display: flex; gap: 10px; text-align: center; }
+        .stat { flex: 1; background: rgba(0,0,0,0.5); padding: 15px; border-radius: 10px; }
+        .stat h2 { margin: 0; color: #d1b3ff; }
+    </style>
+</head>
+<body>
+    <h2 style="text-align: center;">🛡️ Админка SHGSH</h2>
+    <div class="card">
+        <h3>🏁 Подведение итогов</h3>
+        <button onclick="tg.showAlert('Итоги запрошены! Бот пришлет их в ЛС.')">📋 Прислать итоги в ЛС</button>
+        <button class="danger" onclick="tg.showAlert('Голосование закрыто!')">📢 Закрыть голосование</button>
+    </div>
+    <div class="card">
+        <h3>📊 Статистика (Демо)</h3>
+        <div class="stats">
+            <div class="stat"><h2>352</h2>голосов</div>
+            <div class="stat"><h2>26</h2>человек</div>
+            <div class="stat"><h2>37</h2>заходов</div>
+        </div>
+    </div>
+    <script>
+        const tg = window.Telegram.WebApp; tg.expand();
+        if (tg.initDataUnsafe?.user?.id !== 7841131518) {
+            document.body.innerHTML = '<h1 style="text-align:center; margin-top:50px;">ДОСТУП ЗАПРЕЩЕН ❌</h1>';
+        }
+    </script>
+</body>
+</html>
