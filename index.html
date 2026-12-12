@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SHGSH SLAY 2027</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap');
+        body { margin: 0; padding: 0; background: #0a0014; color: white; font-family: 'Montserrat', sans-serif; background-image: radial-gradient(circle at 50% 0%, #4a0072 0%, #0a0014 70%); background-attachment: fixed; }
+        .container { padding: 15px; max-width: 600px; margin: 0 auto; }
+        .header img { width: 100%; border-radius: 15px; box-shadow: 0 0 20px rgba(138, 43, 226, 0.6); object-fit: cover; }
+        .title { font-weight: 800; font-size: 24px; text-align: center; margin: 15px 0 5px 0; text-shadow: 0 0 10px #8a2be2; }
+        .subtitle { text-align: center; font-size: 14px; color: #d1b3ff; margin-bottom: 20px; }
+        .timer-box { background: rgba(40, 0, 70, 0.6); border: 1px solid rgba(138, 43, 226, 0.5); padding: 12px; border-radius: 15px; display: flex; align-items: center; margin-bottom: 20px; font-size: 13px; }
+        .timer-box span { color: #ff4d9d; font-weight: bold; margin-left: 5px; }
+        .search-bar { width: 100%; padding: 12px 15px; background: rgba(40, 0, 70, 0.6); border: 1px solid rgba(138, 43, 226, 0.5); border-radius: 15px; color: white; margin-bottom: 15px; box-sizing: border-box; outline: none; }
+        .filters { display: flex; gap: 10px; margin-bottom: 20px; }
+        .filter-btn { flex: 1; padding: 10px; background: transparent; border: 1px solid rgba(138, 43, 226, 0.5); color: white; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .filter-btn.active { background: #b026ff; border-color: #b026ff; box-shadow: 0 0 10px #b026ff; }
+        .nomination-card { background: rgba(10, 0, 20, 0.7); border: 1px solid rgba(0, 255, 100, 0.3); border-radius: 15px; padding: 15px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+        .nomination-card.not-voted { border-color: rgba(138, 43, 226, 0.5); }
+        .nomination-info { display: flex; align-items: center; gap: 15px; }
+        .nomination-emoji { font-size: 24px; }
+        .nomination-name { font-weight: 600; font-size: 14px; }
+        .nomination-choice { font-size: 12px; color: #a88fc2; margin-top: 4px; }
+        .voted-yes { color: #4dff88; }
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: #1a0033; border: 2px solid #8a2be2; border-radius: 20px; padding: 20px; width: 90%; max-width: 400px; box-shadow: 0 0 30px #8a2be2; }
+        .modal-title { text-align: center; font-weight: 800; margin-bottom: 15px; font-size: 18px; }
+        .modal-input { width: 100%; padding: 12px; background: rgba(0,0,0,0.5); border: 1px solid #8a2be2; border-radius: 10px; color: white; margin-bottom: 15px; box-sizing: border-box; outline: none; }
+        .modal-btn { width: 100%; padding: 12px; background: #8a2be2; border: none; border-radius: 10px; color: white; font-weight: bold; font-size: 16px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <img src="crown.jpg" id="mainImage" alt="SHGSH SLAY 2027" style="background: linear-gradient(45deg, #2a004a, #7a00cc); height: 200px;">
+        </div>
+        <div class="title">SHGSH SLAY AWARDS 2027</div>
+        <div class="subtitle">Добро пожаловать на главную премию нашего фандома! 💜</div>
+        <div class="timer-box">📅 Голосовать и менять выбор можно до <span>18.12.2027 18:00</span></div>
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 15px;">
+            <span style="font-size: 20px;">⭐</span><span style="font-size: 20px; font-weight: 800;">Номинации</span><span style="font-size: 20px;">💜</span>
+        </div>
+        <input type="text" class="search-bar" id="searchInput" placeholder="🔍 Найти номинацию..." oninput="renderNominations()">
+        <div class="filters">
+            <button class="filter-btn active" onclick="setFilter('all', this)">Все (21)</button>
+            <button class="filter-btn" onclick="setFilter('left', this)">Осталось (1)</button>
+            <button class="filter-btn" onclick="setFilter('done', this)">Готово (20)</button>
+        </div>
+        <div id="nominationsList"></div>
+    </div>
+    <div class="modal-overlay" id="modal">
+        <div class="modal-content">
+            <div class="modal-title" id="modalTitle">Номинация</div>
+            <input type="text" class="modal-input" id="choiceInput" placeholder="Введите имя/никнейм">
+            <button class="modal-btn" onclick="submitVote()">Проголосовать</button>
+        </div>
+    </div>
+    <script>
+        const tg = window.Telegram.WebApp; tg.expand();
+        const userId = tg.initDataUnsafe?.user?.id || "unknown";
+        if (userId === 7841131518) {
+            document.querySelector('.container').insertAdjacentHTML('afterbegin', '<a href="admin.html" style="display:block; text-align:center; color:#ff4d9d; margin-bottom:10px; font-weight:bold;">🛡️ Войти в админку</a>');
+        }
+        let userVotes = JSON.parse(localStorage.getItem('votes_' + userId) || '{}');
+        let currentFilter = 'all';
+        let currentNominationId = null;
+        const nominations = [
+            { id: "king", name: "СЛЭЙ КИНГ", emoji: "⭐" }, { id: "queen", name: "СЛЭЙ КВИН", emoji: "⭐" },
+            { id: "inadequate", name: "НЕАДЕКВАТ ЧАСТНОГО", emoji: "🐱" }, { id: "active_chat", name: "МИСТЕР ИЛИ МИССИС АКТИВ ЧАТОВ", emoji: "👐" },
+            { id: "top_editor", name: "ТОП ЭДИТОР", emoji: "🔫" }, { id: "comfort_chat", name: "ТОП КОМФОРТНЫЙ ЧАТИК ФАНДОМА", emoji: "⭐" },
+            { id: "worst_chat", name: "ХУДШИЙ ЧАТИК ФАНДОМА", emoji: "🤢" }, { id: "adequate", name: "МИСТЕР ИЛИ МИССИС АДЕКВАТНЫЙ/-АЯ ЧАСТНОГО", emoji: "☣️" },
+            { id: "top_couple", name: "ТОП ПАРОЧКА ФАНДОМА", emoji: "🍵" }, { id: "major", name: "МАЖОР ГОДА", emoji: "💵" },
+            { id: "crypto_king", name: "КРИПТО-КОРОЛЬ ГОДА", emoji: "😇" }, { id: "mister_old", name: "МИСТЕР ОЛД", emoji: "🤩" },
+            { id: "miss_old", name: "МИСС ОЛД", emoji: "🤩" }, { id: "strange", name: "МИСТЕР/МИСС СТРАННОСТЬ", emoji: "🤩" },
+            { id: "comfort_m", name: "МИСТЕР КОМФОРТ ЧАСТНОГО", emoji: "💚" }, { id: "comfort_f", name: "МИСС КОМФОРТ ЧАСТНОГО", emoji: "👽" },
+            { id: "clown", name: "КЛОУН ФАНДОМА", emoji: "🤡" }, { id: "soul", name: "ДУШНИЛА ФАНДОМА", emoji: "🥶" },
+            { id: "discovery", name: "ОТКРЫТИЕ ГОДА", emoji: "💗" }, { id: "clan", name: "ЛУЧШИЙ КЛАН В АГЕНТЕ", emoji: "⚔️" },
+            { id: "meme", name: "МЕМ ГОДА", emoji: "😂" }
+        ];
+        function renderNominations() {
+            const list = document.getElementById('nominationsList'); list.innerHTML = '';
+            let filtered = nominations;
+            if (currentFilter === 'left') filtered = nominations.filter(n => !userVotes[n.id]);
+            if (currentFilter === 'done') filtered = nominations.filter(n => userVotes[n.id]);
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            if (searchTerm) filtered = filtered.filter(n => n.name.toLowerCase().includes(searchTerm));
+            filtered.forEach(nom => {
+                const hasVoted = userVotes[nom.id];
+                const card = document.createElement('div');
+                card.className = `nomination-card ${hasVoted ? '' : 'not-voted'}`;
+                card.onclick = () => openModal(nom.id, nom.name);
+                card.innerHTML = `<div class="nomination-info"><div class="nomination-emoji">${nom.emoji}</div><div><div class="nomination-name">${nom.name}</div><div class="nomination-choice ${hasVoted ? 'voted-yes' : ''}">${hasVoted ? 'Ваш выбор: ' + hasVoted : 'Голос не отправлен'}</div></div></div>`;
+                list.appendChild(card);
+            });
+        }
+        function setFilter(type, btn) { currentFilter = type; document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); renderNominations(); }
+        function openModal(id, name) { currentNominationId = id; document.getElementById('modalTitle').innerText = name; document.getElementById('choiceInput').value = userVotes[id] || ''; document.getElementById('modal').style.display = 'flex'; }
+        function submitVote() {
+            const choice = document.getElementById('choiceInput').value.trim();
+            if (choice) {
+                userVotes[currentNominationId] = choice;
+                localStorage.setItem('votes_' + userId, JSON.stringify(userVotes));
+                tg.sendData(JSON.stringify({ action: "vote", nomination: currentNominationId, choice: choice }));
+                document.getElementById('modal').style.display = 'none';
+                renderNominations();
+            }
+        }
+        document.getElementById('modal').addEventListener('click', function(e) { if (e.target === this) this.style.display = 'none'; });
+        renderNominations();
+    </script>
+</body>
+</html>
