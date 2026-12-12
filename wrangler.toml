@@ -1,0 +1,9 @@
+name = "shgsh-bot-worker"
+main = "src/index.js"
+compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "shgsh-votes"
+database_id = "ТУТ_БУДЕТ_ID_ТВОЕЙ_БАЗЫ"
